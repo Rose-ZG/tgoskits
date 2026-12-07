@@ -1,6 +1,6 @@
 # AKA-00 临时 Wi-Fi 与 SSH 操作指南
 
-本指南记录 AKA-00（SG2002 / LicheeRV Nano）在 StarryOS 只读诊断模式下加入 iPhone 热点，并从 Windows 建立 SSH 的流程。板端软件、密钥和服务配置存放在 tmpfs，每次断电后按本文恢复。以下地址和端口来自实际验证，重连时以 DHCP 和 Windows 网卡的实测地址为准。
+本指南记录 AKA-00（SG2002 / LicheeRV Nano）在 StarryOS 只读诊断模式下加入 iPhone 热点(满足2.4GHz频段即可），并从 Windows 建立 SSH 的流程。板端软件、密钥和服务配置存放在 tmpfs，每次断电后按本文恢复。以下地址和端口来自实际验证，重连时以 DHCP 和 Windows 网卡的实测地址为准。
 
 ## 1. 上电与环境检查
 
@@ -8,7 +8,7 @@
 
 保持底盘与机械臂断能。将 FTDI 接到 SG2002 的调试 UART。Windows 使用 PowerShell、OpenSSH 客户端与 FTDI 串口；本机验证的端口为 COM11，115200、8N1，无流控。用 PowerShell 或串口工具连接时保持 DTR/RTS 关闭。同一时间只打开一个串口工具，运行配网脚本前释放端口。
 
-在 iPhone 启用「允许其他人加入」和「最大兼容性」，将 Windows 连接到同一热点。配网时可让 iPhone 停在个人热点设置页。实测拓扑为 iPhone 网关 172.20.10.1、板端 172.20.10.2/28、Windows 172.20.10.3，SSH 端口 2222。用 Windows 的 ipconfig 核对热点网卡地址。
+在 iPhone 启用「允许其他人加入」和「最大兼容性」（为满足2.4GHz频段），将 Windows 连接到同一热点。配网时可让 iPhone 停在个人热点设置页。实测拓扑为 iPhone 网关 172.20.10.1、板端 172.20.10.2/28、Windows 172.20.10.3，SSH 端口 2222。用 Windows 的 ipconfig 核对热点网卡地址。
 
 ### 1.2 StarryOS 只读启动
 
@@ -33,7 +33,7 @@ awk '$2=="/" || $2=="/tmp" {print}' /proc/mounts
 ip addr show wlan0
 ~~~
 
-## 2. 加入 iPhone 热点
+## 2. 加入2.4GHz频段网络
 
 ### 2.1 恢复板端配网工具
 
@@ -61,7 +61,7 @@ chmod 700 wifi-station && ./wifi-station --self-test && sha256sum wifi-station
 
 ### 2.2 配网与确认地址
 
-关闭占用 COM11 的工具，从本目录运行 [Connect-AKA00-Hotspot.ps1](Connect-AKA00-Hotspot.ps1)。按提示填写热点名（本机为 ROSE），在 PowerShell 中无回显输入密码。脚本的 SelfTest 模式可先独立检查 PMK 派生逻辑。
+关闭占用 COM11 的工具，从本目录运行 [Connect-AKA00-Hotspot.ps1](Connect-AKA00-Hotspot.ps1)。按提示填写热点名（hostname :XXXX），在 PowerShell 中无回显输入密码。脚本的 SelfTest 模式可先独立检查 PMK 派生逻辑。
 
 ~~~powershell
 .\Connect-AKA00-Hotspot.ps1 -SelfTest
@@ -75,7 +75,7 @@ ip addr show wlan0
 ping -c 2 -W 2 172.20.10.1
 ~~~
 
-Windows 用 ping.exe -n 2 172.20.10.2 和 arp.exe -a 172.20.10.2 核对直连及板端 MAC。本机实测 MAC 为 14-0a-02-d3-7b-ce。
+Windows 用 ping.exe -n 2 172.20.10.2 和 arp.exe -a 172.20.10.2 (地址基于真实情况替换）核对直连及板端 MAC。
 
 ## 3. 恢复 SSH
 
@@ -146,7 +146,7 @@ cat "$D/host_ed25519.pub"
 "$D/usr/bin/ssh-keygen" -lf "$D/host_ed25519.pub"
 ~~~
 
-### 3.3 从 Windows 登录和验收
+### 3.3 从 Windows 登录和验收（真实地址替换）
 
 在 Windows 创建本轮专用 known_hosts，写入一行 [172.20.10.2]:2222 ssh-ed25519 <串口返回的公钥数据>。用 ssh-keygen -lf <本轮 known_hosts> 核对指纹与串口一致，再连接。地址变化时同步更改 known_hosts 条目和客户端目标。下面的路径变量替换为本轮实际文件。
 
