@@ -1,5 +1,20 @@
 # Starry syscall 测试续迁记录
 
+## 描述符、内存与命名空间
+
+本轮基于 `dev` 的 `f0f03da603`，使用固定的 LTP `20260529`。撤下 25 个原生程序，新增 7 个 LTP 用例。共同清单从 211 项增至 218 项。
+新增用例为 `dup3_01`、`dup3_02`、`getrlimit01`、`getrlimit02`、`syslog12`、`unshare01`、`unshare02`。
+
+已有 LTP 用例接管消息队列发送、带管道描述符的 `fsync`、挂载、内存映射、epoll
+和 futex 等入口。原程序中未接管的参数、时序和后置条件逐项见
+[`migration.csv`](migration.csv)。
+
+候选清单试跑为 x86_64 48/51、AArch64 48/51、RISC-V 48/51、LoongArch 48/51。共同集生成器从四份日志中筛选通过的用例，核对上游
+`TPASS` 下限。未接入的候选包括 `memfd_create01`、`memfd_create02`、`pivot_root01`，对应原测试继续执行。
+
+最终 x86_64 `qemu/system` 通过 491/491，核对了 41 个接管用例都实际执行，
+以及撤下的 25 个程序已退出运行清单。
+
 ## 文件描述符、进程等待和内存映射
 
 本轮从 `dev` 的 `ba17145098` 开始，沿用 LTP `20260529`。原生程序退出后，同一
@@ -284,3 +299,72 @@ memfd 扩张与映射，以及 Unix socket 创建时的 UID/GID 检查随本轮�
 `fallocate04` 仍受 [#2343](https://github.com/rcore-os/tgoskits/issues/2343)
 记录的 `SEEK_HOLE` 前置条件限制。`shmctl`、`pidfd_send_signal` 和
 `brk` 的探测结果含失败或不支持，其原生测试仍在执行。
+
+## 进程、套接字与文件参数
+
+本轮基于 `dev` 的 `aac1bde490`，沿用 LTP `20260529`，撤下 24 个原生程序。 新增 5 个共同用例，正式清单从 211 项增至 216 项。
+
+用正式 LTP 用例接管 `ptrace`、`prctl`、`execve` 和文件描述符相关断言。
+原程序中未承接的输入、生命周期与时序场景逐项记入 [迁移账本](migration.csv)。
+
+四种架构都通过的新增用例为 `accept01`、`kill05`、`kill06`、`pidfd_open01`、`pidfd_open03`。
+
+候选试跑为 x86_64 53/58、AArch64 25/25、RISC-V 25/25、LoongArch 25/25。x86_64 先试跑广泛候选，随后三种架构运行收窄后的集合。
+x86_64 另定向补跑四个已在正式清单中的用例。共同集生成器按实际运行结果和完成门槛求交。
+
+`test-accept4`、`test-sync-file-range` 的候选在试跑中未能通过四架构验证，原生程序继续执行。
+
+最终 x86_64 `qemu/system` 通过 490/490。日志确认 23 个接管用例实际执行，
+以及撤下的 24 个程序已退出运行清单。
+
+## 8. 进程组与系统查询
+
+上一批 PR #3137 已合入。本轮继续使用 LTP `20260529`，撤下 `qemu/system`
+中的七个原生程序。共同清单新增七项，复用现有 QEMU 启动。
+
+| 系统调用 | LTP 用例 | 接管的行为 |
+| --- | --- | --- |
+| `setpgid` | `setpgid01`、`setpgid02`、`setpgid03` | 自身设组及读回，拒绝非法组号或非子进程目标，拒绝跨会话及修改已 exec 的子进程 |
+| `sysinfo` | `sysinfo01`、`sysinfo02` | 将运行时间、负载、内存和交换区数据与 procfs 对照，检查非法输出地址 |
+| `uname` | `uname01`、`uname02` | 成功返回 Linux 系统名，拒绝非法输出地址 |
+| `times` | 已有 `times03` | 检查自身 CPU 时间以及回收子进程前后的时间累计 |
+| `rmdir` | 已有 `rmdir01`、`rmdir02` | 删除空目录，以 `ENOTEMPTY` 拒绝删除非空目录 |
+| `getsockopt` | 已有 `getsockopt02` | 通过 `SO_PEERCRED` 核对 Unix socket 对端 PID |
+
+撤下的边界断言包括 `setpgid` 的跨会话与 exec 错误优先级、`times(NULL)`、
+`rmdir` 失败后子文件仍存在，以及 TCP/UDP 的部分 socket 选项。完整映射见
+[`migration.csv`](migration.csv)。
+
+本轮试跑中，`getsockopt01` 的错误码不匹配。它只留在候选清单，
+实际接管用例为已通过的 `getsockopt02`。`shutdown01`、`shutdown02`、
+`inotify01` 和 `inotify02` 也未通过，相关原生程序继续执行。
+
+## 路径、文件描述符与调度参数
+
+在 `dev` 的 `be0e2a5cce` 上合并前一节的改动后，撤下 10 个原生程序。
+新增 5 个 LTP 用例，共同清单从 230 项增至 235 项，
+沿用现有 `qemu/system` 启动批次。
+
+新增用例为 `getpriority01`、`getpriority02`、`readlinkat01`、`sched_setaffinity01`、`setpriority02`。
+其他接管关系与随本轮退出的原生断言列在 [迁移账本](migration.csv)。
+
+x86_64、AArch64、RISC-V 和 LoongArch 的试跑均为 30/32，新增项达到固定上游源码的
+完成门槛。`readlinkat02` 和 `statfs03` 分别在零长度和路径权限断言上失败，
+留在候选清单。
+
+`readlinkat01` 检查绝对、相对和空路径的链接目标，
+原生用例中的零长度、短缓冲区及 procfs 专用场景随本轮退出。
+
+## 文件打开、属主与子进程等待
+
+本轮在 `dev` 的 `874a771aba` 上继续迁移，撤下 6 个原生程序。
+文件打开、属主和等待用例复用共同清单中的 LTP 测试，已核对上一提交的四架构 CI 日志。
+新增 `inotify_init1_01`、`inotify_init1_02`，共同清单从 235 项增至 237 项。
+新增项在 x86_64、AArch64、RISC-V 和 LoongArch 均达到固定上游用例的完成门槛。
+继续使用现有 `qemu/system` 批次。旧用例中随迁移退出的断言逐项记入
+[迁移账本](migration.csv)。
+
+候选试跑结果如下。
+
+- `inotify04` 文件删除后读到的事件与预期不符。
+- `renameat202` `RENAME_EXCHANGE` 返回 `EOPNOTSUPP`，相关原生测试继续执行。

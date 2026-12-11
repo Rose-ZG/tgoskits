@@ -1,5 +1,7 @@
 # LTP 20260529 candidates from historical batches and the bugfix/syscall migration.
 # Only cases*.txt select execution; failed or unprobed candidates remain listed here.
+accept01
+accept03
 accept4_01
 access04
 alarm02
@@ -54,6 +56,8 @@ creat07
 dup201
 dup202
 dup203
+dup3_01
+dup3_02
 epoll_create01
 epoll_create02
 epoll_create1_01
@@ -128,6 +132,7 @@ fork14
 fsopen01
 fstat02
 fstatfs01
+fstatfs02
 fsync01
 fsync03
 ftruncate03
@@ -154,16 +159,26 @@ getitimer02
 getpeername01
 getpgid01
 getpgid02
+getpriority01
+getpriority02
 getrandom03
+getrlimit01
+getrlimit02
 getrlimit03
 getrusage01
 getsid01
 getsid02
 getsockname01
+getsockopt01
 getsockopt02
 getuid03
 getxattr01
 init_module02
+inotify01
+inotify02
+inotify04
+inotify_init1_01
+inotify_init1_02
 io_destroy02
 io_getevents01
 io_pgetevents02
@@ -173,10 +188,14 @@ io_uring03
 ioctl01
 ioctl_fiemap01
 kill03
+kill05
+kill06
 landlock06
 link02
 linkat01
+listen01
 lseek01
+lseek02
 madvise03
 mbind01
 membarrier01
@@ -270,6 +289,7 @@ pipe15
 pipe2_01
 pipe2_02
 pipe2_04
+pivot_root01
 poll01
 poll02
 poll03
@@ -277,9 +297,11 @@ poll04
 posix_fadvise01
 ppoll01
 prctl01
+prctl02
 prctl03
 prctl05
 prctl06
+prctl08
 pread01
 preadv201
 preadv202
@@ -316,6 +338,7 @@ rename05
 rename06
 rename07
 renameat201
+renameat202
 rmdir01
 rmdir02
 rt_sigaction01
@@ -369,6 +392,7 @@ setpgid01
 setpgid02
 setpgid03
 setpriority01
+setpriority02
 setresuid01
 setreuid01
 setrlimit01
@@ -381,7 +405,10 @@ shmctl01
 shmctl02
 shmctl03
 shmctl04
+shmctl07
 shmctl08
+shutdown01
+shutdown02
 sigaction01
 sigaction02
 sigaltstack01
@@ -395,12 +422,16 @@ socket02
 socketpair01
 socketpair02
 splice01
+statfs03
 statmount03
 statx12
 sync01
 sync_file_range01
 sync_file_range02
 syncfs01
+sysinfo01
+sysinfo02
+syslog12
 tgkill03
 timerfd01
 timerfd02
@@ -413,6 +444,8 @@ times03
 tkill01
 truncate02
 umask01
+uname01
+uname02
 unlinkat01
 unshare01
 unshare02
